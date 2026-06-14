@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>田部井 靖生 Yasuo Tabei — 理研AIP 圧縮情報処理チーム</title>
+<meta name="description" content="田部井 靖生（Yasuo Tabei, D.Sc.）— 理化学研究所 革新知能統合研究センター（AIP）圧縮情報処理チーム チームリーダー。簡潔データ構造・圧縮索引・圧縮データ上の機械学習。">
+<meta property="og:title" content="田部井 靖生 Yasuo Tabei — 圧縮情報処理チーム, 理研AIP">
+<meta property="og:description" content="大きなデータを、圧縮したまま検索し、学習する。簡潔データ構造とBWT、圧縮データ上の機械学習。">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&family=IBM+Plex+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ─────────────  TOKENS  ───────────── */
+:root{
+  --ink:#0E1116; --ink-2:#161C26;
+  --paper:#F1F3F8; --surface:#FFFFFF;
+  --text:#191E28; --on-ink:#EEF1F7;
+  --muted:#5C667A; --muted-ink:#98A4BC;
+  --line:#DCE1EB; --line-ink:#28303E;
+  --link:#2B4BF2; --link-ink:#8499FF; --hl:#FFC857;
+  --ch-d:#FFC857; --ch-i:#56C8AE; --ch-s:#5B8DEF; --ch-p:#C28BEC; --ch-m:#F2789F;
+  --mono:'Space Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --disp:'Space Grotesk','IBM Plex Sans JP', system-ui, sans-serif;
+  --body:'IBM Plex Sans JP','Space Grotesk', system-ui, -apple-system, sans-serif;
+  --gut: clamp(20px, 5vw, 52px); --maxw: 1120px;
+}
+/* ─────────────  RESET  ───────────── */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--paper);color:var(--text);font-family:var(--body);
+  font-size:clamp(1rem,.97rem + .2vw,1.07rem);line-height:1.7;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+h1,h2,h3,p,ul,ol,dl,dd,figure{margin:0}
+ul{list-style:none;padding:0}
+a{color:var(--link);text-decoration:none}
+a:hover{text-decoration:underline;text-underline-offset:3px}
+img,svg{display:block;max-width:100%}
+:focus-visible{outline:2.5px solid var(--link);outline-offset:3px;border-radius:3px}
+.hero :focus-visible{outline-color:var(--hl)}
+/* ─────────────  LAYOUT  ───────────── */
+.wrap{width:min(var(--maxw),100%);margin-inline:auto;padding-inline:var(--gut)}
+.section{padding-block:clamp(52px,8vw,108px);border-top:1px solid var(--line);scroll-margin-top:66px}
+.eyebrow{display:flex;align-items:center;gap:.7em;font:600 .76rem/1 var(--mono);
+  letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-bottom:1.4rem}
+.eyebrow::before{content:"";width:9px;height:9px;background:var(--mk,var(--ch-s));box-shadow:0 0 0 1px rgba(0,0,0,.18) inset}
+.h-sec{font:600 clamp(1.5rem,1rem + 2.2vw,2.2rem)/1.18 var(--disp);letter-spacing:-.02em;max-width:24ch}
+.lede{margin-top:1rem;max-width:62ch;color:var(--muted);font-size:1.02em}
+/* ─────────────  NAV  ───────────── */
+.nav{position:sticky;top:0;z-index:50;background:rgba(241,243,248,.82);
+  backdrop-filter:saturate(140%) blur(12px);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;min-height:56px;gap:1rem}
+.brand{font:700 .9rem/1 var(--mono);letter-spacing:.02em;color:var(--text);white-space:nowrap}
+.brand b{color:var(--link)}
+.nav-links{display:flex;gap:.1rem;align-items:center;font-family:var(--mono);font-size:.82rem}
+.nav-links a{color:var(--muted);padding:.45em .7em;border-radius:7px;white-space:nowrap}
+.nav-links a:hover{color:var(--text);background:rgba(0,0,0,.05);text-decoration:none}
+.nav-links a.on{color:var(--text)}
+.nav-links a.on::before{content:"› ";color:var(--link)}
+.nav-links .ext{color:var(--link)}
+.nav-toggle{display:none}
+/* ─────────────  HERO  ───────────── */
+.hero{background:var(--ink);color:var(--on-ink);position:relative;overflow:hidden;border-bottom:1px solid var(--line-ink)}
+.hero::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(120% 80% at 82% 18%, rgba(255,200,87,.10), transparent 55%),
+            radial-gradient(90% 70% at 8% 92%, rgba(43,75,242,.18), transparent 60%)}
+.hero::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background-image:linear-gradient(var(--line-ink) 1px,transparent 1px),linear-gradient(90deg,var(--line-ink) 1px,transparent 1px);
+  background-size:46px 46px;
+  -webkit-mask-image:radial-gradient(120% 90% at 70% 30%,#000,transparent 75%);
+          mask-image:radial-gradient(120% 90% at 70% 30%,#000,transparent 75%)}
+.hero .wrap{position:relative;display:grid;gap:clamp(34px,5vw,68px);grid-template-columns:1.05fr .95fr;
+  align-items:center;padding-block:clamp(56px,8vw,100px)}
+.hero-eyebrow{font:600 .74rem/1.5 var(--mono);letter-spacing:.12em;color:var(--hl);margin-bottom:1.4rem}
+.hero h1{font:600 clamp(2.5rem,1.4rem + 5vw,4.4rem)/1.02 var(--disp);letter-spacing:.01em}
+.hero h1 .en{display:block;font-family:var(--disp);font-weight:500;font-size:.34em;letter-spacing:.01em;
+  color:var(--muted-ink);margin-top:.8rem}
+.tagline{margin-top:1.5rem;font:500 clamp(1.1rem,.9rem + 1vw,1.5rem)/1.5 var(--disp);max-width:24ch}
+.tagline b{color:var(--hl);font-weight:600}
+.metrics{margin-top:1.7rem;display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;font:400 .82rem/1 var(--mono);color:var(--muted-ink)}
+.metrics b{color:var(--on-ink);font-weight:700}
+.metrics span{position:relative;padding-right:1.2rem}
+.metrics span:not(:last-child)::after{content:"·";position:absolute;right:.45rem;color:var(--line-ink)}
+.cta{margin-top:2rem;display:flex;flex-wrap:wrap;gap:.8rem}
+.btn{font:700 .82rem/1 var(--mono);padding:.95em 1.3em;border-radius:9px;display:inline-flex;align-items:center;gap:.5em;
+  transition:transform .15s,background .2s,box-shadow .2s}
+.btn-primary{background:var(--hl);color:#1a1300}
+.btn-primary:hover{text-decoration:none;transform:translateY(-2px);box-shadow:0 8px 24px rgba(255,200,87,.28)}
+.btn-ghost{color:var(--on-ink);border:1px solid var(--line-ink)}
+.btn-ghost:hover{text-decoration:none;border-color:var(--muted-ink);background:rgba(255,255,255,.04)}
+/* ─────────  HERO SIGNATURE — BWT  ───────── */
+.bwt{justify-self:center}
+.bwt-cap{font:400 .72rem/1.5 var(--mono);color:var(--muted-ink);margin-bottom:.8rem;display:flex;flex-wrap:wrap;gap:.35rem .9rem}
+.bwt-cap b{color:var(--on-ink);font-weight:700}
+.bwt-cap .step{color:var(--hl)}
+.matrix{position:relative;height:calc(12 * var(--cell));width:calc(12 * var(--cell));
+  --cell:clamp(16px,2vw + 9px,25px);margin-inline:auto}
+.brow{position:absolute;left:0;top:0;display:flex;transform:translateY(calc(var(--r) * var(--cell)));
+  transition:transform .85s cubic-bezier(.76,0,.24,1);transition-delay:calc(var(--r) * 22ms)}
+.cl{width:var(--cell);height:var(--cell);display:flex;align-items:center;justify-content:center;
+  font:700 calc(var(--cell) * .56)/1 var(--mono);color:#10131a;border:1px solid var(--ink);background:var(--bg);
+  -webkit-user-select:none;user-select:none}
+.ch-d{--bg:var(--ch-d)} .ch-i{--bg:var(--ch-i)} .ch-s{--bg:var(--ch-s)} .ch-p{--bg:var(--ch-p)} .ch-m{--bg:var(--ch-m)}
+.matrix.done .cl{opacity:.42;transition:opacity .5s ease}
+.matrix.done .lcol{opacity:1;border-color:var(--hl);box-shadow:0 0 0 2px var(--hl),0 0 18px rgba(255,200,87,.35);position:relative;z-index:3}
+.matrix.done .fcol{opacity:.85}
+.lcol-tag{position:absolute;right:calc(-1 * var(--cell) - 6px);top:0;height:calc(12 * var(--cell));
+  display:flex;align-items:center;opacity:0;transition:opacity .5s ease .2s}
+.matrix.done .lcol-tag{opacity:1}
+.lcol-tag span{writing-mode:vertical-rl;font:700 .66rem/1 var(--mono);letter-spacing:.18em;color:var(--hl);text-transform:uppercase}
+.bwt-out{margin-top:1.05rem;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;font:400 .74rem/1.4 var(--mono);color:var(--muted-ink)}
+.bwt-out .cells{display:flex;box-shadow:0 0 0 1px var(--line-ink)}
+.bwt-out .cl{width:clamp(15px,1.8vw + 8px,22px);height:clamp(15px,1.8vw + 8px,22px)}
+.bwt-note{margin-top:.65rem;font:400 .72rem/1.6 var(--mono);color:var(--muted-ink);max-width:36ch}
+.bwt-note b{color:var(--ch-i);font-weight:700}
+.replay{margin-top:.9rem;background:none;border:1px solid var(--line-ink);color:var(--muted-ink);
+  font:700 .7rem/1 var(--mono);letter-spacing:.06em;padding:.6em .9em;border-radius:7px;cursor:pointer;transition:color .2s,border-color .2s}
+.replay:hover{color:var(--on-ink);border-color:var(--muted-ink)}
+/* ─────────────  PROFILE  ───────────── */
+.profile-grid{display:grid;grid-template-columns:1fr;gap:clamp(26px,4vw,48px)}
+@media(min-width:800px){.profile-grid{grid-template-columns:minmax(0,1.55fr) minmax(240px,.9fr)}}
+.prose p{max-width:64ch}
+.prose p + p{margin-top:1rem}
+.prose b{font-weight:600}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:1.4rem 1.5rem}
+.card-h{font:600 .72rem/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:1rem}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:.5rem 1rem;font-size:.95rem}
+.kv dt{font:600 .72rem/1.5 var(--mono);color:var(--muted);letter-spacing:.04em}
+.kv dd{margin:0}
+.kv dd a{word-break:break-all}
+.kv .row + .row{border-top:1px dashed var(--line);padding-top:.5rem;margin-top:.1rem}
+.tl{margin-top:1.6rem;border-left:2px solid var(--line)}
+.tl li{display:grid;grid-template-columns:minmax(108px,auto) 1fr;gap:1.2rem;padding:.55rem 0 .55rem 1.3rem;position:relative}
+.tl li::before{content:"";position:absolute;left:-5px;top:.95rem;width:8px;height:8px;border-radius:50%;background:var(--paper);border:2px solid var(--muted)}
+.tl li.now::before{background:var(--hl);border-color:var(--hl);box-shadow:0 0 0 4px rgba(255,200,87,.2)}
+.tl .y{font:700 .8rem/1.6 var(--mono);color:var(--muted)}
+.tl .r{font-size:.97rem}
+.intern{margin-top:1.3rem;font-size:.92rem;color:var(--muted)}
+.intern b{color:var(--text);font-weight:600}
+.sub-h{font:600 .72rem/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-top:2rem}
+/* ─────────────  RESEARCH  ───────────── */
+.tax{display:grid;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:2.2rem}
+@media(min-width:720px){.tax{grid-template-columns:1fr 1fr}}
+.taxcard{background:var(--surface);padding:1.5rem 1.6rem;display:flex;flex-direction:column;gap:.85rem}
+.taxcard .mk{width:13px;height:13px;border-radius:3px;background:var(--c)}
+.taxcard h3{font:600 1.1rem/1.3 var(--disp)}
+.chips{display:flex;flex-wrap:wrap;gap:.45rem}
+.chip{font:400 .8rem/1 var(--mono);color:var(--muted);background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:.5em .85em}
+/* ─────────────  PUBLICATIONS  ───────────── */
+.jump{display:flex;flex-wrap:wrap;gap:.5rem;margin:1.9rem 0 .4rem}
+.jump a{font:700 .76rem/1 var(--mono);color:var(--muted);border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:.55em .85em}
+.jump a:hover{color:var(--text);border-color:var(--muted);text-decoration:none}
+.pubgroup{margin-top:2.6rem;scroll-margin-top:70px}
+.pubgroup > h3{font:700 .9rem/1 var(--mono);letter-spacing:.05em;color:var(--text);text-transform:uppercase;
+  padding-bottom:.7rem;border-bottom:2px solid var(--text);display:flex;justify-content:space-between;align-items:baseline}
+.pubgroup > h3 .cnt{font-weight:400;color:var(--muted);font-size:.82em}
+.pub{display:grid;grid-template-columns:auto 1fr;gap:.2rem 1.1rem;padding:1rem 0;border-top:1px solid var(--line);align-items:baseline}
+.pub:first-of-type{border-top:0}
+.pub .yr{font:700 .8rem/1.6 var(--mono);color:var(--muted)}
+.cite{font-size:.97rem;line-height:1.55}
+.cite b{font-weight:600;color:var(--text);background:linear-gradient(transparent 62%, rgba(255,200,87,.45) 62%)}
+.simple{margin-top:.4rem}
+.simple li{padding:.85rem 0;border-top:1px solid var(--line);font-size:.97rem;line-height:1.55}
+.simple li:first-child{border-top:0}
+.simple .meta{font-family:var(--mono);font-size:.76rem;color:var(--muted)}
+.morelink{margin-top:1.8rem;font-family:var(--mono);font-size:.84rem}
+/* ─────────────  SOFTWARE  ───────────── */
+.softwrap{margin-top:2.2rem;display:grid;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+@media(min-width:860px){.softwrap{grid-template-columns:1fr 1fr 1fr}}
+.softcat{background:var(--surface);padding:1.4rem 1.5rem}
+.softcat h3{font:700 .76rem/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:1rem;display:flex;align-items:center;gap:.5em}
+.softcat h3::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--c,var(--muted))}
+.tool{padding:.6rem 0;border-top:1px dashed var(--line)}
+.tool:first-of-type{border-top:0}
+.tool .nm{font:700 .9rem/1.3 var(--mono);color:var(--text)}
+a.nm:hover{color:var(--link)}
+a.nm .ar{color:var(--muted);font-weight:400}
+a.nm:hover .ar{color:var(--link)}
+.tool p{font-size:.84rem;color:var(--muted);margin-top:.15rem;line-height:1.45}
+/* ─────────────  NEWS  ───────────── */
+.log{margin-top:2rem;border-left:2px solid var(--line)}
+.log li{display:grid;grid-template-columns:minmax(78px,auto) 1fr;gap:1.3rem;padding:.9rem 0 .9rem 1.3rem;position:relative}
+.log li::before{content:"";position:absolute;left:-5px;top:1.3rem;width:8px;height:8px;border-radius:50%;background:var(--paper);border:2px solid var(--muted)}
+.log li.hot::before{background:var(--hl);border-color:var(--hl);box-shadow:0 0 0 4px rgba(255,200,87,.2)}
+.log .d{font:700 .8rem/1.6 var(--mono);color:var(--muted)}
+.log .e{font-size:.97rem}
+.log .e b{font-weight:600}
+.log .e .venue{font-family:var(--mono);font-size:.74rem;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:.1em .45em;margin-left:.2em;white-space:nowrap}
+/* ─────────────  FOOT  ───────────── */
+.foot{background:var(--ink);color:var(--on-ink);border-top:1px solid var(--line-ink)}
+.foot .wrap{padding-block:clamp(46px,7vw,82px);display:grid;gap:clamp(30px,5vw,60px);grid-template-columns:1fr}
+@media(min-width:760px){.foot .wrap{grid-template-columns:1.3fr 1fr}}
+.foot h2{font:600 clamp(1.4rem,3vw,2rem)/1.25 var(--disp);letter-spacing:-.01em;max-width:18ch}
+.foot .sub{color:var(--muted-ink);margin-top:1rem;max-width:42ch}
+.foot .contact{font-family:var(--mono);font-size:.88rem;margin-top:1.5rem;color:var(--on-ink);line-height:2}
+.foot .contact .lbl{color:var(--muted-ink)}
+.links{display:grid;grid-template-columns:1fr 1fr;gap:.1rem .5rem;align-self:start}
+.links a{display:flex;justify-content:space-between;align-items:center;gap:1rem;font-family:var(--mono);font-size:.84rem;
+  color:var(--on-ink);padding:.7em 0;border-bottom:1px solid var(--line-ink)}
+.links a:hover{text-decoration:none;color:var(--hl)}
+.links a .ar{color:var(--muted-ink)}
+.links a:hover .ar{color:var(--hl)}
+.colophon{border-top:1px solid var(--line-ink)}
+.colophon .wrap{padding-block:1.3rem;display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;justify-content:space-between;
+  font:400 .72rem/1.6 var(--mono);color:var(--muted-ink)}
+.colophon b{color:var(--muted-ink)}
+/* ─────────────  RESPONSIVE  ───────────── */
+@media(max-width:860px){
+  .hero .wrap{grid-template-columns:1fr;gap:44px}
+  .bwt{order:2}
+}
+@media(max-width:620px){
+  .nav-links{display:none;position:absolute;top:56px;left:0;right:0;flex-direction:column;align-items:stretch;
+    background:var(--paper);border-bottom:1px solid var(--line);padding:.5rem var(--gut) 1rem;gap:.1rem}
+  .nav-links.open{display:flex}
+  .nav-links a{padding:.7em .4em;border-bottom:1px solid var(--line);border-radius:0}
+  .nav-toggle{display:inline-flex;align-items:center;gap:.5em;background:none;border:1px solid var(--line);color:var(--text);
+    font:700 .76rem/1 var(--mono);padding:.55em .8em;border-radius:8px;cursor:pointer}
+  .pub{grid-template-columns:1fr;gap:.3rem}
+  .tl li,.log li{grid-template-columns:1fr;gap:.2rem}
+}
+@media (prefers-reduced-motion:reduce){
+  .brow{transition:none}
+  .btn,.matrix.done .cl,.matrix.done .lcol-tag{transition:none}
+}
+</style>
+</head>
+<body>
+
+<nav class="nav" aria-label="Primary">
+  <div class="wrap">
+    <a class="brand" href="#top">田部井 靖生 <b>/ Y.TABEI</b></a>
+    <button class="nav-toggle" aria-expanded="false" aria-controls="navlinks">メニュー +</button>
+    <div class="nav-links" id="navlinks">
+      <a href="#profile">プロフィール</a>
+      <a href="#research">研究</a>
+      <a href="#publications">出版物</a>
+      <a href="#software">ソフトウェア</a>
+      <a href="#news">ニュース</a>
+      <a class="ext" href="https://scholar.google.com/citations?user=XCHYd6QAAAAJ" target="_blank" rel="noopener">Scholar ↗</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <div class="hero-text">
+      <p class="hero-eyebrow">理化学研究所 革新知能統合研究センター（理研AIP）· 圧縮情報処理チーム</p>
+      <h1>田部井 靖生<span class="en">Yasuo Tabei · D.Sc.</span></h1>
+      <p class="tagline">大きなデータを、<b>圧縮したまま</b>検索し、学習する。</p>
+      <div class="metrics" aria-label="Google Scholar 指標">
+        <span>引用 <b>1,755</b></span><span>h-index <b>24</b></span><span>i10 <b>40</b></span><span>Google Scholar</span>
+      </div>
+      <div class="cta">
+        <a class="btn btn-primary" href="#publications">出版物を見る</a>
+        <a class="btn btn-ghost" href="https://scholar.google.com/citations?user=XCHYd6QAAAAJ" target="_blank" rel="noopener">Google Scholar ↗</a>
+      </div>
+    </div>
+
+    <figure class="bwt" aria-labelledby="bwt-desc">
+      <figcaption class="bwt-cap">
+        <span><b>mississippi$</b></span>
+        <span><b class="step">1</b> 回転</span>
+        <span><b class="step">2</b> ソート</span>
+        <span><b class="step">3</b> 末尾列を取り出す</span>
+      </figcaption>
+      <div class="matrix" id="matrix" role="img" aria-label="文字列 mississippi$ の巡回回転を並べた12×12行列。行が辞書順にソートされ、強調された末尾列がBurrows–Wheeler変換（BWT）になる。">
+<div class="brow" style="--r:0" data-orig="11"><i class="cl ch-d fcol">$</i><i class="cl ch-m">m</i><i class="cl ch-i">i</i><i class="cl ch-s">s</i><i class="cl ch-s">s</i><i class="cl ch-i">i</i><i class="cl ch-s">s</i><i class="cl ch-s">s</i><i class="cl ch-i">i</i><i class="cl ch-p">p</i><i class="cl ch-p">p</i><i class="cl ch-i lcol">i</i></div>
+<div class="brow" style="--r:1" data-orig="10"><i class="cl ch-i fcol">i</i><i class="cl ch-d">$</i><i class="cl ch-m">m</i><i class="cl ch-i">i</i><i class="cl ch-s">s</i><i class="cl ch-s">s</i><i class="cl ch-i">i</i><i class="cl ch-s">s</i><i class="cl ch-s">s</i><i class="cl ch-i">i</i><i class="cl ch-p">p</i><i class="cl ch-p lcol">p</i></div>
+<div class="brow" style="--r:2" data-orig="7"><i class="cl ch-i fcol">i</i><i class="cl ch-p">p</i><i class="cl ch-p">p</i><i class="cl ch-i">i</i><i class="cl ch-d">$</i><i class="cl ch-m">m</i><i class="cl ch-i">i</i><i class="cl ch-s">s</i><i class="cl ch-s">s</i><i class="cl ch-i">i</i><i class="cl ch-s">s</i><i class="cl ch-s lcol">s</i></div>
+<div class="brow" style="--r:3" data-orig="4"><i class="cl ch-i fcol">i</i><i class="cl ch-s">s</i><i class="cl ch-s">s</i><i class="cl ch-i">i</i><i class="cl ch-p">p</i><i class="cl ch-p">p</i><i class="cl ch-i">i</i><i class="cl ch-d">$</i><i class="cl ch-m">m</i><i class="cl ch-i">i</i><i class="cl ch-s">s</i><i class="cl ch-s lcol">s</i></div>
+<div class="brow" style="--r:4" data-orig="1"><i class="cl ch-i fcol">i</i><i class="cl ch-s">s</i><i class="cl ch-s">s</i><i class="cl ch-i">i</i><i class="cl ch-s">s</i><i class="cl ch-s">s</i><i class="cl ch-i">i</i><i class="cl ch-p">p</i><i class="cl ch-p">p</i><i class="cl ch-i">i</i><i class="cl ch-d">$</i><i class="cl ch-m lcol">m</i></div>
+<div class="brow" style="--r:5" data-orig="0"><i class="cl ch-m fcol">m</i><i class="cl ch-i">i</i><i class="cl ch-s">s</i><i class="cl ch-s">s</i><i class="cl ch-i">i</i><i class="cl ch-s">s</i><i class="cl ch-s">s</i><i class="cl ch-i">i</i><i class="cl ch-p">p</i><i class="cl ch-p">p</i><i class="cl ch-i">i</i><i class="cl ch-d lcol">$</i></div>
+<div class="brow" style="--r:6" data-orig="9"><i class="cl ch-p fcol">p</i><i class="cl ch-i">i</i><i class="cl ch-d">$</i><i class="cl ch-m">m</i><i class="cl ch-i">i</i><i class="cl ch-s">s</i><i class="cl ch-s">s</i><i class="cl ch-i">i</i><i class="cl ch-s">s</i><i class="cl ch-s">s</i><i class="cl ch-i">i</i><i class="cl ch-p lcol">p</i></div>
+<div class="brow" style="--r:7" data-orig="8"><i class="cl ch-p fcol">p</i><i class="cl ch-p">p</i><i class="cl ch-i">i</i><i class="cl ch-d">$</i><i class="cl ch-m">m</i><i class="cl ch-i">i</i><i class="cl ch-s">s</i><i class="cl ch-s">s</i><i class="cl ch-i">i</i><i class="cl ch-s">s</i><i class="cl ch-s">s</i><i class="cl ch-i lcol">i</i></div>
+<div class="brow" style="--r:8" data-orig="6"><i class="cl ch-s fcol">s</i><i class="cl ch-i">i</i><i class="cl ch-p">p</i><i class="cl ch-p">p</i><i class="cl ch-i">i</i><i class="cl ch-d">$</i><i class="cl ch-m">m</i><i class="cl ch-i">i</i><i class="cl ch-s">s</i><i class="cl ch-s">s</i><i class="cl ch-i">i</i><i class="cl ch-s lcol">s</i></div>
+<div class="brow" style="--r:9" data-orig="3"><i class="cl ch-s fcol">s</i><i class="cl ch-i">i</i><i class="cl ch-s">s</i><i class="cl ch-s">s</i><i class="cl ch-i">i</i><i class="cl ch-p">p</i><i class="cl ch-p">p</i><i class="cl ch-i">i</i><i class="cl ch-d">$</i><i class="cl ch-m">m</i><i class="cl ch-i">i</i><i class="cl ch-s lcol">s</i></div>
+<div class="brow" style="--r:10" data-orig="5"><i class="cl ch-s fcol">s</i><i class="cl ch-s">s</i><i class="cl ch-i">i</i><i class="cl ch-p">p</i><i class="cl ch-p">p</i><i class="cl ch-i">i</i><i class="cl ch-d">$</i><i class="cl ch-m">m</i><i class="cl ch-i">i</i><i class="cl ch-s">s</i><i class="cl ch-s">s</i><i class="cl ch-i lcol">i</i></div>
+<div class="brow" style="--r:11" data-orig="2"><i class="cl ch-s fcol">s</i><i class="cl ch-s">s</i><i class="cl ch-i">i</i><i class="cl ch-s">s</i><i class="cl ch-s">s</i><i class="cl ch-i">i</i><i class="cl ch-p">p</i><i class="cl ch-p">p</i><i class="cl ch-i">i</i><i class="cl ch-d">$</i><i class="cl ch-m">m</i><i class="cl ch-i lcol">i</i></div>
+        <div class="lcol-tag" aria-hidden="true"><span>L = BWT</span></div>
+      </div>
+      <div class="bwt-out">
+        <span>BWT&nbsp;=</span>
+        <span class="cells"><i class="cl ch-i">i</i><i class="cl ch-p">p</i><i class="cl ch-s">s</i><i class="cl ch-s">s</i><i class="cl ch-m">m</i><i class="cl ch-d">$</i><i class="cl ch-p">p</i><i class="cl ch-i">i</i><i class="cl ch-s">s</i><i class="cl ch-s">s</i><i class="cl ch-i">i</i><i class="cl ch-i">i</i></span>
+      </div>
+      <p class="bwt-note" id="bwt-desc">変換すると同じ文字が<b>ラン</b>にまとまる。これが圧縮の効く理由で、私の近年の研究はこれを小さいまま<em>動的に更新可能</em>に保つ。</p>
+      <button class="replay" id="replay" type="button">↻ もう一度</button>
+    </figure>
+  </div>
+</header>
+
+<main>
+<section class="section" id="profile" style="border-top:0">
+  <div class="wrap">
+    <p class="eyebrow" style="--mk:var(--ch-i)">Profile</p>
+    <div class="profile-grid">
+      <div class="prose">
+        <h2 class="h-sec">圧縮したまま、操作する。</h2>
+        <p style="margin-top:1.2rem">理化学研究所 革新知能統合研究センター（AIP）<b>圧縮情報処理チーム</b>のチームリーダー。博士（科学）。<b>簡潔データ構造</b>を軸に、データ構造・データマイニング・機械学習を横断して研究している。</p>
+        <p>テーマは一つの問いの変奏だ——<b>データはどこまで小さくできて、なお自分自身に答えられるか</b>。答えが簡潔データ構造、すなわち圧縮したまま検索・rank・取り出しができる表現である。研究の出発点は構造バイオインフォマティクス（RNA構造アライメント、創薬予測）で、そこで必要になった圧縮索引へ、さらに繰り返しの多いデータの圧縮索引と圧縮表現上の機械学習へと広げてきた。</p>
+        <p class="sub-h">経歴</p>
+        <ul class="tl">
+          <li class="now"><span class="y">2024–</span><span class="r">理研AIP 圧縮情報処理チーム チームリーダー</span></li>
+          <li><span class="y">2017–2024</span><span class="r">理研AIP 圧縮情報処理ユニット ユニットリーダー</span></li>
+          <li><span class="y">2013–2016</span><span class="r">JST さきがけ 研究者「ビッグデータ統合利活用のための次世代基盤技術の創出・体系化」</span></li>
+          <li><span class="y">2010–2013</span><span class="r">JST ERATO 湊離散構造処理系プロジェクト 研究員</span></li>
+          <li><span class="y">2009–2010</span><span class="r">日本学術振興会 特別研究員（PD）</span></li>
+          <li><span class="y">2008–2009</span><span class="r">日本学術振興会 特別研究員（DC2）</span></li>
+          <li><span class="y">2006–2008</span><span class="r">産業技術総合研究所 生命情報工学研究センター（CBRC）</span></li>
+        </ul>
+        <p class="intern"><b>インターン</b> ／ 2009 Preferred Infrastructure ・ 2008 Max Planck Institute for Biological Cybernetics</p>
+      </div>
+      <aside>
+        <div class="card">
+          <p class="card-h">基本情報</p>
+          <dl class="kv">
+            <div class="row"><dt>氏名</dt><dd>田部井 靖生（たべい やすお）</dd></div>
+            <div class="row"><dt>学位</dt><dd>博士（科学）</dd></div>
+            <div class="row"><dt>所属</dt><dd>理研AIP 圧縮情報処理チーム チームリーダー</dd></div>
+            <div class="row"><dt>メール</dt><dd>yasuo.tabei<span style="color:var(--muted)"> [at] </span>riken.jp</dd></div>
+            <div class="row"><dt>講義</dt><dd>データ圧縮（東京大学）</dd></div>
+          </dl>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="research">
+  <div class="wrap">
+    <p class="eyebrow" style="--mk:var(--ch-s)">Research</p>
+    <h2 class="h-sec">研究テーマ</h2>
+    <p class="lede">ビッグデータを効率的に処理するための人工知能技術と、その実データへの応用を研究している。開発した技術を実データに当てることに重点を置く。</p>
+    <div class="tax">
+      <article class="taxcard">
+        <span class="mk" style="--c:var(--ch-s)"></span>
+        <h3>機械学習</h3>
+        <div class="chips"><span class="chip">全ペア類似度検索</span><span class="chip">類似度検索</span><span class="chip">条件付き確率場</span><span class="chip">ブースティング</span></div>
+      </article>
+      <article class="taxcard">
+        <span class="mk" style="--c:var(--ch-i)"></span>
+        <h3>データマイニング</h3>
+        <div class="chips"><span class="chip">グラフ類似度検索</span><span class="chip">グラフマイニング</span><span class="chip">頻出パターンマイニング</span></div>
+      </article>
+      <article class="taxcard">
+        <span class="mk" style="--c:var(--ch-p)"></span>
+        <h3>データ圧縮</h3>
+        <div class="chips"><span class="chip">簡潔データ構造</span><span class="chip">透過的データ圧縮</span><span class="chip">文法圧縮</span><span class="chip">Lempel–Ziv 圧縮</span></div>
+      </article>
+      <article class="taxcard">
+        <span class="mk" style="--c:var(--ch-m)"></span>
+        <h3>バイオ・ケモインフォマティクス</h3>
+        <div class="chips"><span class="chip">AI創薬</span><span class="chip">化合物フィンガープリント類似検索</span><span class="chip">化合物–タンパク質相互作用予測</span><span class="chip">代謝パスウェイ予測</span><span class="chip">RNA構造アライメント</span></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="publications">
+  <div class="wrap">
+    <p class="eyebrow" style="--mk:var(--ch-p)">Publications</p>
+    <h2 class="h-sec">出版物</h2>
+    <p class="lede">ジャーナル26件・国際会議47件（すべて査読あり）に加え、著書・受賞・解説記事・研究助成・特許。全件は DBLP / Google Scholar も参照。</p>
+    <nav class="jump" aria-label="出版物の見出し">
+      <a href="#pub-journal">ジャーナル</a>
+      <a href="#pub-conf">国際会議</a>
+      <a href="#pub-book">著書</a>
+      <a href="#pub-award">受賞</a>
+      <a href="#pub-grant">研究助成</a>
+      <a href="#pub-patent">特許</a>
+    </nav>
+
+    <div class="pubgroup" id="pub-journal">
+      <h3>ジャーナル論文 <span class="cnt">26</span></h3>
+      <ul class="pubs">
+<li class="pub"><span class="yr">2024</span><p class="cite">Rory Bunker, Vo Nguyen Le Duy, <b>Yasuo Tabei</b>, Ichiro Takeuchi, Keisuke Fujii: Multi-agent statistical discriminative sub-trajectory mining and an application to NBA basketball, Journal of Quantitative Analysis in Sports (JQAS), 2024</p></li>
+<li class="pub"><span class="yr">2022</span><p class="cite">Takaaki Nishimoto, <b>Yasuo Tabei</b>: LZRR: LZ77 parsing with right reference, Information and Computation, 2022</p></li>
+<li class="pub"><span class="yr">2021</span><p class="cite">Shunsuke Kanda, <b>Yasuo Tabei</b>: DyFT: a dynamic similarity search method on integer sketches, Knowledge and Information Systems, 2021.</p></li>
+<li class="pub"><span class="yr">2021</span><p class="cite">Mirai Takayanagi, <b>Yasuo Tabei</b>, Einoshin Suzuki, Hiroto Saigo: Sparse Nonnegative Interaction Models, IEEE Access, 2021.</p></li>
+<li class="pub"><span class="yr">2021</span><p class="cite">Djamal Belazzougui, Manuel Cáceres, Travis Gagie, Pawel Gawrychowski, Juha Kärkkäinen, Gonzalo Navarro, Alberto Ordóñez, Simon J. Puglisi, and <b>Yasuo Tabei</b>: Block Trees, Journal of Computer and System Sciences 117:1-22, 2021.</p></li>
+<li class="pub"><span class="yr">2020</span><p class="cite">Shunsuke Kanda, Dominik Köppl, <b>Yasuo Tabei</b>, Kazuhiro Morita, Masao Fuketa: Dynamic Path-decomposed Tries, ACM Journal of Experimental Algorithmics, 2020.</p></li>
+<li class="pub"><span class="yr">2020</span><p class="cite"><b>Yasuo Tabei</b>, Yoshihiro Yamanishi, Rasmus Pagh: Space-efficient Feature Maps for String Alignment Kernels, Data Science and Engineering, 2020.</p></li>
+<li class="pub"><span class="yr">2020</span><p class="cite">Takaaki Nishimoto, Yoshimasa Takabatake, <b>Yasuo Tabei</b>: A compressed dynamic self-index for highly repetitive text collections, Information and Computation, 104518, 2020.</p></li>
+<li class="pub"><span class="yr">2020</span><p class="cite"><b>Yasuo Tabei</b>: Scalable prediction of compound‐protein interaction on compressed molecular fingerprints, Molecular Informatics, 2020.</p></li>
+<li class="pub"><span class="yr">2019</span><p class="cite">Yoshitaka Yamamoto, <b>Yasuo Tabei</b>, Koji Iwanuma: PARASOL: a hybrid approximation approach for scalable frequent itemset mining in streaming data, Journal of Intelligent Information Systems, 2019.</p></li>
+<li class="pub"><span class="yr">2018</span><p class="cite">Ryusuke Sawada, Michio Iwata, <b>Yasuo Tabei</b>, Haruka Yamato, Yoshihiro Yamanishi: Predicting inhibitory and activatory drug targets by chemically and genetically perturbed transcriptome signatures, Nature Scientific Reports, 2018.</p></li>
+<li class="pub"><span class="yr">2017</span><p class="cite">Yoshihiro Yamanishi, <b>Yasuo Tabei</b>, Masaaki Kotera: Statistical machine learning for agriculture and human healthcare based on biomedical big data, to be appeared in the Proceedings of Forum "Math-for-Industry" 2017.</p></li>
+<li class="pub"><span class="yr">2016</span><p class="cite"><b>Yasuo Tabei</b>, Yoshihiro Yamanishi, Masaaki Kotera: Simultaneous prediction of enzyme orthologs from chemical transformation patterns for de novo metabolic pathway reconstruction, Bioinformatics, 32, i278-i287, 2016.</p></li>
+<li class="pub"><span class="yr">2016</span><p class="cite">Yoshimasa Takabatake, Kenta Nakashima, <b>Yasuo Tabei</b> and Hiroshi Sakamoto: siEDM: an efficient string index and search algorithm for edit distance with moves, Algorithms, 9, 26.</p></li>
+<li class="pub"><span class="yr">2015</span><p class="cite">Yoshihiro Yamanishi*, <b>Yasuo Tabei</b>*, Masaaki Kotera: Metabolome-scale de novo pathway reconstruction using regioisomer-sensitive graph alignments, Bioinformatics, 31, i161-i170, 2015. (*joint first author)</p></li>
+<li class="pub"><span class="yr">2014</span><p class="cite">Masaaki Kotera*, <b>Yasuo Tabei</b>*, Yoshihiro Yamanishi*, Ai Muto, Yuki Moriya, Toshiaki Tokimatsu, Susumu Goto: Metabolome-scale prediction of intermediate compounds in multi-step metabolic pathways with a recursive supervised approach, Bioinformatics, 30(12), i165-i174, 2014. (*joint first author)</p></li>
+<li class="pub"><span class="yr">2013</span><p class="cite">Masaaki Kotera*, <b>Yasuo Tabei</b>*, Yoshihiro Yamanishi*, Toshiaki Tokimatsu, Susumu Goto: Supervised de novo reconstruction of metabolic pathways from metabolome-scale compound sets, Bioinformatics, 29(13), i135-i144, 2013. (*joint first author)</p></li>
+<li class="pub"><span class="yr">2012</span><p class="cite"><b>Yasuo Tabei</b>, Edouard Pauwels, Veronique Stoven, Kazuhiro Takemoto, Yoshihiro Yamanishi: Identification of chemogenomic features from drug-target interaction networks using interpretable classifiers, Bioinformatics, 28(18), i487-i494, 2012.</p></li>
+<li class="pub"><span class="yr">2012</span><p class="cite">Junichi Ito, <b>Yasuo Tabei</b>, Kana Shimizu, Koji Tsuda and Kentaro Tomii: PoSSuM: a database of similar protein–ligand binding and putative pockets, Nucl. Acids Res., DB issue 2012;40:D541-8.</p></li>
+<li class="pub"><span class="yr">2012</span><p class="cite">Junichi Ito, <b>Yasuo Tabei</b>, Kana Shimizu, Kentaro Tomii and Koji Tsuda: PDB-scale analysis of known and putative ligand binding sites with structural sketches, Proteins, 80, 747-763, 2012.</p></li>
+<li class="pub"><span class="yr">2011</span><p class="cite"><b>Yasuo Tabei</b> and Koji Tsuda: SketchSort: Fast all pairs similarity search for large databases of molecular fingerprints, Molecular Informatics, 30(9), 801-807, 2011.</p></li>
+<li class="pub"><span class="yr">2009</span><p class="cite"><b>Yasuo Tabei</b> and Kiyoshi Asai: A local multiple alignment method for detection of non-coding RNA sequences, Bioinformatics, 25(12), 1498-1505, 2009.</p></li>
+<li class="pub"><span class="yr">2008</span><p class="cite">Kiyoshi Asai, Hisanori Kiryu, Michiaki Hamada, <b>Yasuo Tabei</b>, Kengo Sato, Hiroshi Matsui, Yasubumi Sakakibara, Goro Terai and Totai Mituyama: Software.ncrna.org: web servers for analyses of RNA sequences, Nucl. Acids Res., 36, W75-W78, 2008.</p></li>
+<li class="pub"><span class="yr">2008</span><p class="cite"><b>Yasuo Tabei</b>, Hisanori Kiryu, Taishin Kin and Kiyoshi Asai: A fast structural multiple alignment method for long RNA sequences, BMC Bioinformatics, 9(33), 2008.</p></li>
+<li class="pub"><span class="yr">2007</span><p class="cite">Hisanori Kiryu, <b>Yasuo Tabei</b>, Taishin Kin, and Kiyoshi Asai: Murlet: A practical multiple alignment tool for structural RNA sequences, Bioinformatics, 23(13), 1588-1598, 2007.</p></li>
+<li class="pub"><span class="yr">2006</span><p class="cite"><b>Yasuo Tabei</b>, Koji Tsuda, Taishin Kin, and Kiyoshi Asai: SCARNA: fast and accurate structural alignment of RNA sequences by matching fixed-length stem fragments, Bioinformatics, 22(14), 1723-1729, 2006.</p></li>
+      </ul>
+    </div>
+
+    <div class="pubgroup" id="pub-conf">
+      <h3>国際会議・ワークショップ論文 <span class="cnt">47 · 査読あり</span></h3>
+      <ul class="pubs">
+<li class="pub"><span class="yr">2025</span><p class="cite">Takaaki Nishimoto, <b>Yasuo Tabei</b>: Dynamic r-index: An Updatable Self-Index in LCP-bounded Time, Data Compression Conference (DCC), 2025.</p></li>
+<li class="pub"><span class="yr">2024</span><p class="cite">Kotaro Ii, Hiroto Saigo, <b>Yasuo Tabei</b>: A Branch-and-Bound Approach to Efficient Classification and Retrieval of Documents. 13th International Conference on Pattern Recognition Applications and Methods, 2024.</p></li>
+<li class="pub"><span class="yr">2022</span><p class="cite">Takaaki Nishimoto, Shunsuke Kanda, <b>Yasuo Tabei</b>: Optimal-Time RLBWT Construction in BWT-runs Bounded Space, 49th International Colloquium on Automata, Languages, and Programming(ICALP), 2022</p></li>
+<li class="pub"><span class="yr">2021</span><p class="cite">Koh Takeuchi, Masaaki Imaizumi, Shunsuke Kanda, Keisuke Fujii, Masakazu Ishihata, <b>Yasuo Tabei</b>, Frechet and Hausdorff Kernels for Trajectory Data Analysis, 29th ACM SIGSPATIAL International Conference on Advances in Geographic Information Systems, 2021.</p></li>
+<li class="pub"><span class="yr">2021</span><p class="cite">Takaaki Nishimoto and <b>Yasuo Tabei</b>: Optimal-Time Queries on BWT-runs Compressed Indexes, 48th International Colloquium on Automata, Languages, and Programming (ICALP), 2021.</p></li>
+<li class="pub"><span class="yr">2021</span><p class="cite">Takaaki Nishimoto and <b>Yasuo Tabei</b>: Enumeration of Characteristic Substrings in BWT-runs Bounded Space, 32nd International Conference on Combinatorial Pattern Matching (CPM), 2021.</p></li>
+<li class="pub"><span class="yr">2020</span><p class="cite">Ryoichiro Yafune, Daisuke Sakuma, <b>Yasuo Tabei</b>, Noritaka Saito, Hiroto Saigo: Automatically Mining Relevant Variable Interactions via Sparse Bayesian Learning, International Conference on Pattern Recognition (ICPR), 2020.</p></li>
+<li class="pub"><span class="yr">2020</span><p class="cite">Shunsuke Kanda and <b>Yasuo Tabei</b>: Dynamic Similarity Search on Integer Sketches, IEEE International Conference on Data Mining (ICDM), 2020.</p></li>
+<li class="pub"><span class="yr">2020</span><p class="cite">Shunsuke Kanda, Koh Takeuchi, Keisuke Fujii, <b>Yasuo Tabei</b>: Succinct Trit-array Trie for Scalable Trajectory Similarity Search, 28th ACM SIGSPATIAL International Conference on Advances in Geographic Information Systems, 2020.</p></li>
+<li class="pub"><span class="yr">2020</span><p class="cite">Yusuke Morikawa, Yasuhiro Ishihara, Takanori Ide, Eiji Moriyama, Taku Akita, <b>Yasuo Tabei</b>, Takehito Utsuro, Hiroshi Nakagawa: Classification of Time Series Measurement Data for Shift Control of Automatic Transmission of Vehicles Using Machine Learning Techniques, Society of Automotive Engineers World Congress Experience (SAE-WCX), 2020.</p></li>
+<li class="pub"><span class="yr">2019</span><p class="cite">Shunsuke Kanda and <b>Yasuo Tabei</b>: b-Bit Sketch Trie: Scalable Similarity Search on Integer Sketches, 2019 IEEE International Conference on BigData(IEEE BigData), 2019. (acceptance rate: (106/550=)19.2%)</p></li>
+<li class="pub"><span class="yr">2019</span><p class="cite">Vo Nuguyen Le Duy, Takuto Sakuma, Taiju Ishiyama, Hiroki Toda, Kazuya Nishi, Masayuki Karasuyama, Yuta Okubo, Masayuki Sunaga, <b>Yasuo Tabei</b>, Ichiro Takeuchi: Statistically Discriminative Sub-trajectory Mining with Multiple Testing Correction, 27th ACM SIGSPATIAL International Conference on Advances in Geographic Information Systems, 2019.</p></li>
+<li class="pub"><span class="yr">2019</span><p class="cite"><b>Yasuo Tabei</b>, Yoshihiro Yamanishi, Rasmus Pagh: Space-efficient feature maps for string alignment kernels, 19th IEEE International Conference on Data Mining (ICDM), 2019. (acceptance rate: (194/1046=)18.5%)</p></li>
+<li class="pub"><span class="yr">2019</span><p class="cite">Takaaki Nishimoto and <b>Yasuo Tabei</b>: Conversion from RLBWT to LZ77, 30th International Symposium on Combinatorial Pattern Matching (CPM), 2019.</p></li>
+<li class="pub"><span class="yr">2019</span><p class="cite">Michio Iwata, Longhao Yuan, Qibin Zhao, <b>Yasuo Tabei</b>, Francois Berenger, Ryusuke Sawada, Sayaka Akiyoshi, Momoko Hamano and Yoshihiro Yamanishi: Predicting drug-induced transcriptome responses of a wide range of human cell lines by a novel tensor-train decomposition algorithm, International Conference on Intelligence Systems for Molecular Biology (ISMB), 2019. (acceptance rate: (69/366=)18%)</p></li>
+<li class="pub"><span class="yr">2019</span><p class="cite">Takaaki Nishimoto and <b>Yasuo Tabei</b>: LZRR: LZ77 Parsing with Right Reference, Data Compression Conference (DCC), 2019.</p></li>
+<li class="pub"><span class="yr">2019</span><p class="cite"><b>Yasuo Tabei</b>, Masaaki Kotera, Ryusuke Sawada, Yoshihiro Yamanishi: Network-based characterization of drug-protein interaction signatures with a space-efficient approach, 17th Asia Pacific Bioinformatics Conference (APBC), 2019.</p></li>
+<li class="pub"><span class="yr">2018</span><p class="cite"><b>Yasuo Tabei</b>: Scalable Machine Learning on Compressed Data Representations, In Proceedings of the 2018 International Symposium on Information Theory and Its Applications.</p></li>
+<li class="pub"><span class="yr">2018</span><p class="cite">Mirai Takayanagi, <b>Yasuo Tabei</b>, Hiroto Saigo: Entire regularization path for sparse nonnegative interaction model, 2018 IEEE International Conference on Data Mining (ICDM). (acceptance rate: (189/984=)19%), 2018.</p></li>
+<li class="pub"><span class="yr">2018</span><p class="cite">Takaaki Nishimoto, Yoshimasa Takabatake, <b>Yasuo Tabei</b>: A dynamic compressed self-index for highly repetitive text collections, Data Compression Conference (DCC), 2018.</p></li>
+<li class="pub"><span class="yr">2017</span><p class="cite"><b>Yasuo Tabei</b> and Simon J. Puglisi: Scalable similarity search for molecular descriptors, 10th International Conference on Similarity Search and Applications (SISAP), 2017.</p></li>
+<li class="pub"><span class="yr">2017</span><p class="cite">Naoya Takeishi, Yoshinobu Kawahara, <b>Yasuo Tabei</b>, Takehisa Yairi: Bayesian dynamic mode decomposition, 26th International Joint Conference on Artificial Intelligence (IJCAI), 2017.</p></li>
+<li class="pub"><span class="yr">2016</span><p class="cite"><b>Yasuo Tabei</b>, Hiroto Saigo, Yoshihiro Yamanishi, Simon J. Puglisi: Scalable partial least squares regression on grammar-compressed data matrices, 22nd ACM SIGKDD Conference on Knowledge Discovery and Data Mining (KDD), 2016. (acceptance rate:(142/784=)18%)</p></li>
+<li class="pub"><span class="yr">2016</span><p class="cite"><b>Yasuo Tabei</b>, Yoshihiro Yamanishi, Masaaki Kotera: Simultaneous prediction of enzyme orthologs from chemical transformation patterns for de novo metabolic pathway reconstruction, 23rd International Conference on Intelligent Systems for Molecular Biology (ISMB), 2016. (acceptance rate: (41/187)=21%)</p></li>
+<li class="pub"><span class="yr">2015</span><p class="cite">Yoshimasa Takabatake, <b>Yasuo Tabei</b>, Hiroshi Sakamoto: Online self-indexed grammar compression, 22nd edition of the International Symposium on String Processing and Information Retrieval (SPIRE), 2015.</p></li>
+<li class="pub"><span class="yr">2015</span><p class="cite">Djamal Belazzougui, Patrick Cording, Simon J. Puglisi, <b>Yasuo Tabei</b>: Access, rank, and select in grammar-compressed strings, 23rd European Symposium on Algorithms (ESA), 2015. (acceptance rate: (85/320=)26%)</p></li>
+<li class="pub"><span class="yr">2015</span><p class="cite">Yoshihiro Yamanishi*, <b>Yasuo Tabei</b>*, Masaaki Kotera: Metabolome-scale de novo pathway reconstruction using regioisomer-sensitive graph alignments, ISMB/ECCB, 2015. (*joint first author) (acceptance rate: (43/241=)18%)</p></li>
+<li class="pub"><span class="yr">2015</span><p class="cite">Djamal Belazzougui, Travis Gagie, Paweł Gawrychowski, Juha Kärkkäinen, Alberto Ordóñez, Simon J. Puglisi, <b>Yasuo Tabei</b>: Queries on LZ-Bounded Encodings, Data Compression Conference (DCC), 2015. (selected as a full paper and an oral presentation)</p></li>
+<li class="pub"><span class="yr">2014</span><p class="cite">Yoshimasa Takabatake, <b>Yasuo Tabei</b>, Hiroshi Sakamoto: Online pattern matching for string edit distance with moves, 21st International Symposium on String Processing and Information Retrieval (SPIRE), 2014.</p></li>
+<li class="pub"><span class="yr">2014</span><p class="cite">Masaaki Kotera*, <b>Yasuo Tabei</b>*, Yoshihiro Yamanishi*, Ai Muto, Yuki Moriya, Toshiaki Tokimatsu, Susumu Goto: Metabolome-scale prediction of intermediate compounds in multi-step metabolic pathways with a recursive supervised approach, 22nd Annual International Conference on Intelligent Systems for Molecular Biology (ISMB), 2014. (*joint first author) (acceptance rate:(37/191=)19%)</p></li>
+<li class="pub"><span class="yr">2014</span><p class="cite">Yoshimasa Takabatake, <b>Yasuo Tabei</b>, Hiroshi Sakamoto: Improved ESP-index: a practical self-index for highly repetitive texts, 13th International Symposium on Experimental Algorithms (SEA), 2014.</p></li>
+<li class="pub"><span class="yr">2014</span><p class="cite">Shirou Maruyama and <b>Yasuo Tabei</b>: Fully Online Grammar Compression in Constant Space, Data Compression Conference (DCC), 2014. (selected as a full paper and an oral presentation)</p></li>
+<li class="pub"><span class="yr">2013</span><p class="cite"><b>Yasuo Tabei</b> and Yoshihiro Yamanishi: Scalable prediction of compound-protein interactions using minwise hashing, 24th International Conference on Genome Informatics (GIW), 2013.</p></li>
+<li class="pub"><span class="yr">2013</span><p class="cite">Masaaki Kotera, <b>Yasuo Tabei</b>, Yoshihiro Yamanishi, Yuki Moriya, Toshiaki Tokimatsu, Minoru Kanehisa and Susumu Goto: KCF-S: KEGG Chemical Function and Substructure for improved interpretability and prediction in chemical bioinformatics, 24th International Conference on Genome Informatics (GIW), 2013.</p></li>
+<li class="pub"><span class="yr">2013</span><p class="cite">Hiroaki Iwata, Sayaka Mizutani, <b>Yasuo Tabei</b>, Masaaki Kotera, Susumu Goto and Yoshihiro Yamanishi: Inferring protein domains associated with drug side effects based on drug-target interaction network, 24th International Conference on Genome Informatics (GIW), 2013.</p></li>
+<li class="pub"><span class="yr">2013</span><p class="cite">Shirou Maruyama, <b>Yasuo Tabei</b>, Hiroshi Sakamoto, Kunihiko Sadakane: Fully-Online Grammar Compression, 20th String Processing and Information Retrieval Symposium (SPIRE), 2013.</p></li>
+<li class="pub"><span class="yr">2013</span><p class="cite"><b>Yasuo Tabei</b>, Akihiro Kishimoto, Masaaki Kotera, Yoshihiro Yamanishi: Succinct Interval-Splitting Tree for Scalable Similarity Search of Compound-Protein Pairs with Property Constraints, 19th ACM SIGKDD Conference on Knowledge Discovery and Data Mining (KDD), 2013. (acceptance rate:(126/726=)17%)</p></li>
+<li class="pub"><span class="yr">2013</span><p class="cite">Masaaki Kotera*, <b>Yasuo Tabei</b>*, Yoshihiro Yamanishi*, Toshiaki Tokimatsu, Susumu Goto: Supervised de novo reconstruction of metabolic pathways from metabolome-scale compound sets, ISMB/ECCB2013 (*joint first author) (acceptance rate:(40/247=)16%)</p></li>
+<li class="pub"><span class="yr">2013</span><p class="cite"><b>Yasuo Tabei</b>, Yoshimasa Takabatake, Hiroshi Sakamoto: A Succinct Grammar Compression, 24th Annual Symposium on Combinatorial Pattern Matching (CPM), 2013.</p></li>
+<li class="pub"><span class="yr">2012</span><p class="cite">Yoshimasa Takabatake, <b>Yasuo Tabei</b>, Hiroshi Sakamoto: Variable-Length Codes for Space-Efficient Grammar-Based Compression, 19th International Symposium on String Processing and Information Retrieval (SPIRE), Cartagena, Colombia, 2012.</p></li>
+<li class="pub"><span class="yr">2012</span><p class="cite"><b>Yasuo Tabei</b>: Succinct Multibit Tree: Compact Representation of Multibit Trees by Using Succinct Data Structures in Chemical Fingerprint Searches, 12th Workshop on Algorithms in Bioinformatics (WABI) ALGO, Ljubljana, Slovenia, 2012.</p></li>
+<li class="pub"><span class="yr">2012</span><p class="cite"><b>Yasuo Tabei</b>, Edouard Pauwels, Veronique Stoven, Kazuhiro Takemoto, Yoshihiro Yamanishi: Identification of chemogenomic features from drug-target interaction networks using interpretable classifiers, 11th European Conference on Computational Biology (ECCB), Basel, Switzerland, 2012. (acceptance rate:(48/341=)14%)</p></li>
+<li class="pub"><span class="yr">2011</span><p class="cite"><b>Yasuo Tabei</b>, Daisuke Okanohara, Shuichi Hirose, Koji Tsuda: LGM: Mining Frequent Subgraphs from Linear Graphs, The 15th Pacific-Asia Conference on Knowledge Discovery and Data Mining(PAKDD), Shenzhen, China, 2011. (acceptance rate:(90/331=)27%)</p></li>
+<li class="pub"><span class="yr">2011</span><p class="cite"><b>Yasuo Tabei</b> and Koji Tsuda: Kernel-based Similarity Search in Massive Graph Databases with Wavelet Trees, Eleventh SIAM International Conference on Data Mining (SDM), Arizona, USA, 2011. (acceptance rate:(86/343=)25%)</p></li>
+<li class="pub"><span class="yr">2010</span><p class="cite"><b>Yasuo Tabei</b>, Takeaki Uno, Masashi Sugiyama, Koji Tsuda: Single Versus Multiple Sorting in All Pairs Similarity Search, The 2nd Asian Conference on Machine Learning (ACML), Tokyo, Japan, 2010. (acceptance rate:(23/74=)31%)</p></li>
+<li class="pub"><span class="yr">2009</span><p class="cite"><b>田部井靖生</b>, 浅井潔, RNAを発見するためのローカルマルチプルアライメント手法, 第１１回RNAミーティング 2009</p></li>
+<li class="pub"><span class="yr">2009</span><p class="cite"><b>Yasuo Tabei</b>, Daisuke Okanohara, Koji Tsuda: Mining Frequent Patterns from Linear Graphs, The Fourth International Workshop on Data-mining Statistical Science(DMSS), 7--8 July, Kyoto, Japan, 2009.</p></li>
+      </ul>
+    </div>
+
+    <div class="pubgroup" id="pub-book">
+      <h3>著書 <span class="cnt">2</span></h3>
+      <ul class="simple">
+        <li>『マテリアルズインフォマティクスのためのデータ作成とその解析、応用事例』技術情報協会<span class="meta"> · ISBN 978-4-86104-854-8</span></li>
+        <li>実験医学増刊 Vol.44 No.5『AI・データ駆動型創薬研究 — マルチオミクス×ケモインフォマティクス』第2章「構造化データ検索とLLMの融合：次世代ケモインフォマティクスと創薬基盤技術への展望」羊土社<span class="meta"> · ISBN 978-4-75810-433-3</span></li>
+      </ul>
+    </div>
+
+    <div class="pubgroup" id="pub-award">
+      <h3>受賞 <span class="cnt">1</span></h3>
+      <ul class="simple">
+        <li>第19回 情報論的学習理論ワークショップ（IBIS）ベストプレゼンテーション賞<span class="meta"> · 2016</span></li>
+      </ul>
+    </div>
+
+    <div class="pubgroup" id="pub-article">
+      <h3>解説記事 <span class="cnt">3</span></h3>
+      <ul class="simple">
+        <li>「文法圧縮最前線」情報処理学会誌 57巻2号<span class="meta"> · 2016</span></li>
+        <li>私のブックマーク「簡潔データ構造」人工知能学会誌<span class="meta"> · 2011</span></li>
+        <li>新春特別企画「NIPS2010における発表論文に見る機械学習最前線」技術評論社<span class="meta"> · 2011</span></li>
+      </ul>
+    </div>
+
+    <div class="pubgroup" id="pub-grant">
+      <h3>研究助成 <span class="cnt">主なもの</span></h3>
+      <ul class="simple">
+        <li>JST 戦略的創造研究推進事業 ／ 官民研究開発投資拡大プログラム（PRISM）<span class="meta"> · H29–R3</span></li>
+        <li>JST さきがけ「ビッグデータ統合利活用のための次世代基盤技術の創出・体系化」<span class="meta"> · H25 第一期採択</span></li>
+        <li>科研費 学術変革領域A「サイバー・フィジカル空間を融合した階層的生物ナビゲーション」（分担）<span class="meta"> · R3–7</span></li>
+        <li>科研費 基盤研究B（分担）<span class="meta"> · H28–30 / H26–28</span></li>
+        <li>科研費 若手研究B（代表）<span class="meta"> · H24–26</span> ／ 特別研究員奨励費（代表）<span class="meta"> · H20–22</span></li>
+      </ul>
+    </div>
+
+    <div class="pubgroup" id="pub-patent">
+      <h3>特許 <span class="cnt">3</span></h3>
+      <ul class="simple">
+        <li>中川裕志, <b>田部井靖生</b>, 宇津呂武仁（理研）, 森川祐介, 井手貴範, 石原靖弘, 森山英二, 秋田拓（アイシン）「変速機の開発支援システムおよび方法」<span class="meta"> · JP7245464 · 2019</span></li>
+        <li><b>田部井靖生</b>, 末廣大貴（理研）, 葛西亮平（JR東日本）「変化点を含む軌道変位時系列データに対するノイズ除去方法」<span class="meta"> · 出願中</span></li>
+        <li><b>田部井靖生</b>, 末廣大貴（理研）, 葛西亮平（JR東日本）「相関係数を尺度とした軌道変位動的位置合わせ手法」<span class="meta"> · 出願中</span></li>
+      </ul>
+    </div>
+
+    <p class="morelink">全リストはこちら → <a href="https://dblp.org/pid/38/1958.html" target="_blank" rel="noopener">DBLP</a> · <a href="https://scholar.google.com/citations?user=XCHYd6QAAAAJ" target="_blank" rel="noopener">Google Scholar</a></p>
+  </div>
+</section>
+
+<section class="section" id="software">
+  <div class="wrap">
+    <p class="eyebrow" style="--mk:var(--ch-m)">Software</p>
+    <h2 class="h-sec">ソフトウェア</h2>
+    <p class="lede">研究で生まれたツール群。圧縮手法を大規模データで実際に使えるようにするために公開している。</p>
+    <div class="softwrap">
+      <div class="softcat" style="--c:var(--ch-s)">
+        <h3>データマイニング・機械学習</h3>
+        <div class="tool"><a class="nm" href="https://github.com/tb-yasu/SFMEDM" target="_blank" rel="noopener">SFMEDM <span class="ar">↗</span></a><p>Space-efficient feature maps for string alignment kernels</p></div>
+        <div class="tool"><span class="nm">SMBT</span><p>Succinct multibit tree — 大規模フィンガープリントの高速類似検索</p></div>
+        <div class="tool"><span class="nm">gWT</span><p>Fast graph similarity search for massive graph databases</p></div>
+        <div class="tool"><span class="nm">SketchSort</span><p>Fast all-pairs similarity search（cosine）</p></div>
+        <div class="tool"><span class="nm">SketchSortE / J</span><p>Euclidean ／ Jaccard–Tanimoto 距離版</p></div>
+        <div class="tool"><a class="nm" href="https://github.com/tb-yasu/sketchsort-minmax" target="_blank" rel="noopener">SketchSort-minmax <span class="ar">↗</span></a><p>min-max 距離での全ペア類似検索</p></div>
+        <div class="tool"><span class="nm">SACHICA++</span><p>Scalable Algorithm for Characteristic/Homogeneous Interval Calculation</p></div>
+        <div class="tool"><span class="nm">LCM</span><p>Linear-time Closed itemset Miner</p></div>
+        <div class="tool"><span class="nm">PrefixSpan</span><p>Frequent Sequential Pattern Miner</p></div>
+      </div>
+      <div class="softcat" style="--c:var(--ch-p)">
+        <h3>データ圧縮</h3>
+        <div class="tool"><span class="nm">FM-index++</span><p>C++ implementation of FM-index</p></div>
+        <div class="tool"><a class="nm" href="https://github.com/tb-yasu/olca-plus-plus" target="_blank" rel="noopener">olca++ <span class="ar">↗</span></a><p>C++ online grammar-based compression（オンライン文法圧縮）</p></div>
+      </div>
+      <div class="softcat" style="--c:var(--ch-m)">
+        <h3>バイオインフォマティクス</h3>
+        <div class="tool"><span class="nm">PACHA</span><p>Pairwise Chemical Aligner — 化合物グラフのアライメント</p></div>
+        <div class="tool"><span class="nm">SCARNA</span><p>RNA配列の構造的ペアワイズアライメント</p></div>
+        <div class="tool"><span class="nm">MXSCARNA</span><p>RNA配列のマルチプルアライメント</p></div>
+        <div class="tool"><span class="nm">SCARNA_LM</span><p>RNA配列のローカルマルチプルアライメント</p></div>
+      </div>
+    </div>
+    <p class="morelink">全リポジトリ → <a href="https://github.com/tb-yasu" target="_blank" rel="noopener">github.com/tb-yasu</a></p>
+  </div>
+</section>
+
+<section class="section" id="news">
+  <div class="wrap">
+    <p class="eyebrow" style="--mk:var(--ch-i)">News</p>
+    <h2 class="h-sec">ニュース</h2>
+    <ul class="log">
+      <li class="hot"><span class="d">2025·12</span><span class="e">動的更新可能な文字列検索のための圧縮データ構造に関する論文が <span class="venue">DCC 2026</span> に採択。</span></li>
+      <li><span class="d">2024·04</span><span class="e">最適メモリで動的更新可能な圧縮接尾辞配列に関する論文を <span class="venue">arXiv</span> に公開。</span></li>
+      <li><span class="d">2024·04</span><span class="e">理研AIP 圧縮情報処理チームの <b>チームリーダー</b> に昇進。</span></li>
+      <li><span class="d">2023·12</span><span class="e">理研AIP ミニワークショップ「機械学習による人間の選択行動とシミュレーションの新展開」を開催。</span></li>
+      <li><span class="d">2022·04</span><span class="e">連長圧縮BWT（RLBWT）の構築アルゴリズムに関する論文が <span class="venue">ICALP 2022</span> に採択。</span></li>
+      <li><span class="d">2021·09</span><span class="e">マテリアルズ・インフォマティクスに関する書籍を出版（技術情報協会）。</span></li>
+      <li><span class="d">2021·09</span><span class="e">学術変革領域A「サイバー・フィジカル空間を融合した階層的生物ナビゲーション」に分担として参加。</span></li>
+      <li><span class="d">2021·08</span><span class="e">移動軌跡データ処理のためのカーネル法に関する論文が <span class="venue">SIGSPATIAL 2021</span> に採択。</span></li>
+      <li><span class="d">2021·04</span><span class="e">RLBWT上の文字列検索索引に関する論文が <span class="venue">ICALP 2021</span> に採択。</span></li>
+      <li><span class="d">2021·04</span><span class="e">繰り返しの多い文字列に対する高速・省メモリな部分文字列列挙の論文が <span class="venue">CPM 2021</span> に採択。</span></li>
+      <li><span class="d">2019·10</span><span class="e">整数スケッチ上の高速類似度検索に関する論文が <span class="venue">IEEE BigData 2019</span> に採択。</span></li>
+      <li><span class="d">2017·04</span><span class="e">理研AIP 圧縮情報処理ユニットの <b>ユニットリーダー</b> に着任。</span></li>
+      <li><span class="d">2016·11</span><span class="e">情報論的学習理論ワークショップ（IBIS）にて <b>ベストプレゼンテーション賞</b> を受賞。</span></li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<footer class="foot" id="contact">
+  <div class="wrap">
+    <div>
+      <h2>圧縮を、実データの規模で。共同研究・学生を歓迎します。</h2>
+      <p class="sub">簡潔データ構造・文字列アルゴリズム・圧縮データ上の機械学習に関心のある方の連絡をお待ちしています。</p>
+      <p class="contact"><span class="lbl">email&nbsp;·&nbsp;</span>yasuo.tabei [at] riken.jp<br><span class="lbl">所在&nbsp;·&nbsp;</span>理研AIP（東京・日本橋）</p>
+    </div>
+    <nav class="links" aria-label="プロフィール・リンク">
+      <a href="https://scholar.google.com/citations?user=XCHYd6QAAAAJ" target="_blank" rel="noopener">Google Scholar <span class="ar">↗</span></a>
+      <a href="https://dblp.org/pid/38/1958.html" target="_blank" rel="noopener">DBLP <span class="ar">↗</span></a>
+      <a href="https://github.com/tb-yasu" target="_blank" rel="noopener">GitHub <span class="ar">↗</span></a>
+      <a href="https://tb-yasu.hatenadiary.org" target="_blank" rel="noopener">個人ブログ <span class="ar">↗</span></a>
+      <a href="https://www.tabei-lab.org" target="_blank" rel="noopener">圧縮情報処理チーム <span class="ar">↗</span></a>
+      <a href="https://www.slideshare.net/tbyasu" target="_blank" rel="noopener">SlideShare <span class="ar">↗</span></a>
+      <a href="https://arxiv.org/search/?searchtype=author&amp;query=Yasuo+Tabei" target="_blank" rel="noopener">arXiv <span class="ar">↗</span></a>
+      <a href="https://www.riken.jp/en/research/labs/aip/" target="_blank" rel="noopener">RIKEN AIP <span class="ar">↗</span></a>
+    </nav>
+  </div>
+  <div class="colophon">
+    <div class="wrap">
+      <span>© <span id="yr">2026</span> 田部井 靖生 · Yasuo Tabei</span>
+      <span>署名：<b>mississippi$</b> の Burrows–Wheeler 変換 — 回転し、ソートし、末尾列を取り出す。</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var matrix = document.getElementById('matrix');
+  var rows = matrix ? Array.prototype.slice.call(matrix.querySelectorAll('.brow')) : [];
+  function settle(){ matrix.classList.add('done'); }
+  function play(){
+    if(!matrix) return;
+    matrix.classList.remove('done');
+    if(reduce){ settle(); return; }
+    rows.forEach(function(r){ r.style.transition='none'; r.style.setProperty('--r', r.getAttribute('data-orig')); });
+    void matrix.offsetWidth;
+    requestAnimationFrame(function(){
+      rows.forEach(function(r,i){ r.style.transition=''; r.style.setProperty('--r', i); });
+      setTimeout(settle, 1500);
+    });
+  }
+  if(matrix){
+    if('IntersectionObserver' in window && !reduce){
+      var seen=false;
+      var io=new IntersectionObserver(function(en){ en.forEach(function(e){ if(e.isIntersecting && !seen){ seen=true; setTimeout(play,350); } }); },{threshold:.4});
+      io.observe(matrix);
+    } else { settle(); }
+    var rb=document.getElementById('replay'); if(rb) rb.addEventListener('click', play);
+  }
+  var tog=document.querySelector('.nav-toggle'), links=document.getElementById('navlinks');
+  if(tog && links){
+    tog.addEventListener('click', function(){
+      var open=links.classList.toggle('open');
+      tog.setAttribute('aria-expanded', open?'true':'false');
+      tog.textContent = open?'閉じる ×':'メニュー +';
+    });
+    links.addEventListener('click', function(e){
+      if(e.target.tagName==='A' && links.classList.contains('open')){
+        links.classList.remove('open'); tog.setAttribute('aria-expanded','false'); tog.textContent='メニュー +';
+      }
+    });
+  }
+  var anchors=Array.prototype.slice.call(document.querySelectorAll('.nav-links a[href^="#"]')), map={};
+  anchors.forEach(function(a){ var id=a.getAttribute('href').slice(1), s=document.getElementById(id); if(s) map[id]=a; });
+  if('IntersectionObserver' in window){
+    var sio=new IntersectionObserver(function(en){
+      en.forEach(function(e){
+        if(e.isIntersecting){ anchors.forEach(function(a){a.classList.remove('on');}); if(map[e.target.id]) map[e.target.id].classList.add('on'); }
+      });
+    },{rootMargin:'-45% 0px -50% 0px'});
+    ['profile','research','publications','software','news'].forEach(function(id){ var s=document.getElementById(id); if(s) sio.observe(s); });
+  }
+})();
+</script>
+</body>
+</html>
